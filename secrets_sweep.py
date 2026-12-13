@@ -19,7 +19,12 @@ def scan_text(text, path="<text>"):
 def scan_path(root):
     findings = []
     for p in sorted(pathlib.Path(root).rglob("*")):
-        if p.is_dir() or any(part in SKIP_DIRS for part in p.parts):
+        if p.is_dir() or p.is_symlink() or any(part in SKIP_DIRS for part in p.parts):
+            continue
+        try:
+            if p.stat().st_size > 5_000_000:
+                continue
+        except OSError:
             continue
         try:
             findings += scan_text(p.read_text(encoding="utf-8", errors="ignore"), str(p))
